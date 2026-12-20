@@ -1,1 +1,512 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MM — Онлайн бутылочка</title>
+<style>
+:root{--bg:#fff7f5;--card:#fff;--ink:#2a1a20;--mut:#7a6068;--acc:#e0405f;--acc2:#ff8a5c;--line:#f0d9d6}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1014;--card:#26171d;--ink:#fbeff0;--mut:#b99aa2;--line:#3b2630}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:26px;margin:8px 0 4px;text-align:center}
+.sub{color:var(--mut);text-align:center;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+input[type=checkbox]{width:auto;margin-right:8px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 14px;background:var(--acc);color:#fff;font-weight:600}
+button.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+button.sm{padding:5px 9px;font-size:13px}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.modes button{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:10px 4px;font-size:14px}
+.modes button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.table{position:relative;width:min(340px,86vw);aspect-ratio:1;margin:18px auto}
+.ring{position:absolute;inset:0;border-radius:50%;border:2px dashed var(--line)}
+.pl{position:absolute;transform:translate(-50%,-50%);background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:99px;padding:5px 11px;font-size:14px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:.3s}
+.pl.hit{background:var(--acc);color:#fff;border-color:var(--acc);transform:translate(-50%,-50%) scale(1.15)}
+.pl.me{border-color:var(--acc2)}
+.bottle{position:absolute;left:50%;top:50%;width:34px;height:150px;margin:-75px 0 0 -17px;transform-origin:50% 50%;font-size:0;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}
+.bottle svg{width:100%;height:100%}
+.q{min-height:90px;text-align:center;font-size:19px}
+.q small{display:block;color:var(--mut);font-size:13px;margin-bottom:6px}
+.note{color:var(--mut);font-size:13px;text-align:center}
+.code{font-size:28px;letter-spacing:6px;font-weight:800;color:var(--acc);text-align:center}
+.err{color:var(--acc);font-size:14px;margin-top:8px}
+.hidden{display:none!important}
+.mm{margin:6px 0;padding:8px 12px;border-radius:14px;max-width:80%;background:var(--bg);border:1px solid var(--line);word-wrap:break-word}
+.mm.me{margin-left:auto;background:var(--acc);color:#fff;border-color:var(--acc)}
+.u{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.u .b{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--acc);color:#fff;padding:10px 16px;border-radius:99px;font-weight:600;max-width:90vw;z-index:9}
+</style>
+</head>
+<body>
+<main>
+<div class="row" id="langs" style="justify-content:center;margin:6px 0 2px"></div>
+<h1>💋 MM</h1>
+<p class="sub">Онлайн-игра «Бутылочка» · 18+</p>
 
+<div class="card row hidden" id="bar" style="justify-content:space-between">
+  <span id="me"></span>
+  <span class="row"><button class="ghost sm" id="msgs">✉️</button><button class="ghost sm hidden" id="adm">Панель</button><button class="ghost sm" id="out">Выйти</button></span>
+</div>
+
+<section class="card" id="v-auth">
+  <div class="modes" style="grid-template-columns:1fr 1fr"><button id="t-in" class="on">Вход</button><button id="t-reg">Регистрация</button></div>
+  <label for="em">Почта или ник</label><input id="em" type="text" autocomplete="username">
+  <label for="pw">Пароль (от 8 символов)</label><input id="pw" type="password" autocomplete="current-password">
+  <div class="rf hidden">
+    <label for="nm">Имя</label><input id="nm" maxlength="16">
+    <label for="ct">Город</label><input id="ct" maxlength="30">
+    <label for="ab">О себе</label><textarea id="ab" rows="2" maxlength="140"></textarea>
+    <label style="font-weight:400"><input type="checkbox" id="a18">Мне есть 18 лет и я принимаю правила сервиса</label>
+  </div>
+  <div class="err" id="aerr"></div>
+  <button id="go" style="width:100%;margin-top:10px">Войти</button>
+  <p class="note hidden" id="rvwrap" style="margin-top:12px"><a href="#" id="rv">Отправить письмо ещё раз</a></p>
+  <p class="note" id="fgwrap" style="margin-top:12px"><a href="#" id="fg">Забыли пароль?</a></p>
+</section>
+
+<section class="card hidden" id="v-forgot">
+  <h3 style="margin-top:0">Восстановление пароля</h3>
+  <p class="note" style="text-align:left">Укажите почту, с которой вы регистрировались. Мы отправим ссылку для создания нового пароля.</p>
+  <label for="fem">Почта</label><input id="fem" type="email" autocomplete="email">
+  <div class="err" id="ferr"></div>
+  <button id="fsend" style="width:100%;margin-top:10px">Отправить ссылку</button>
+  <p class="note" style="margin-top:12px"><a href="#" class="bk">Назад ко входу</a></p>
+</section>
+
+<section class="card hidden" id="v-reset">
+  <h3 style="margin-top:0">Новый пароль</h3>
+  <label for="npw">Новый пароль (от 8 символов)</label><input id="npw" type="password" autocomplete="new-password">
+  <div class="err" id="rerr"></div>
+  <button id="rsave" style="width:100%;margin-top:10px">Сохранить пароль</button>
+  <p class="note" style="margin-top:12px"><a href="#" class="bk">Назад ко входу</a></p>
+</section>
+
+<section class="card hidden" id="v-lobby">
+  <button id="quick" style="width:100%">Быстрая игра</button>
+  <button class="ghost" id="buy" style="width:100%;margin-top:8px">🪙 Купить монеты</button>
+  <label>Открытые комнаты</label>
+  <p class="note" id="rstat" style="margin:4px 0"></p>
+  <div class="row" style="margin-bottom:6px"><input id="rq" inputmode="numeric" maxlength="4" placeholder="Номер комнаты (1–1000)"><button class="ghost sm" id="ract"></button></div>
+  <div id="rooms"></div>
+  <div class="row" style="justify-content:center;margin-top:8px"><button class="sm ghost" id="rprev">‹</button><span class="note" id="rpage"></span><button class="sm ghost" id="rnext">›</button></div>
+  <label>Приватная комната</label>
+  <button id="mkp" class="ghost" style="width:100%">Создать приватную комнату</button>
+  <div class="row" style="margin-top:8px"><input id="rc" maxlength="6" placeholder="Код приглашения" autocapitalize="characters"><button id="jn">Войти</button></div>
+  <div class="err" id="lerr"></div>
+</section>
+
+<section class="hidden" id="v-game">
+  <div class="card"><div class="code" id="code" style="font-size:18px;letter-spacing:0"></div><div class="row hidden" id="share-row" style="justify-content:center;margin-top:8px"><button class="ghost sm" id="share">Скопировать ссылку-приглашение</button></div><p class="note" style="margin:4px 0 0">Нажмите на игрока, чтобы подарить подарок или пожаловаться.</p></div>
+  <div class="card" style="text-align:center">Крутит: <b id="who">—</b></div>
+  <div class="modes" id="modes"><button data-m="soft" class="on">Знакомство</button><button data-m="flirt">Флирт</button><button data-m="kiss">Поцелуй</button></div>
+  <div class="table" id="table"><div class="ring"></div>
+    <div class="bottle" id="bottle"><svg viewBox="0 0 34 150"><defs><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#0f5c3a"/><stop offset=".35" stop-color="#3fc08a"/><stop offset=".6" stop-color="#1f8a5c"/><stop offset="1" stop-color="#0b4a2e"/></linearGradient></defs><rect x="12" y="1" width="10" height="7" rx="2" fill="#e0405f"/><path d="M13 8h8v30c0 10 10 14 10 30v70a9 9 0 0 1-9 9H12a9 9 0 0 1-9-9V68c0-16 10-20 10-30z" fill="url(#gl)" stroke="#073a24" stroke-width=".8"/><rect x="5" y="84" width="24" height="34" rx="3" fill="#fff7f5" opacity=".92"/><text x="17" y="106" font-size="12" text-anchor="middle" fill="#e0405f">♥</text><path d="M8 72v62" stroke="#fff" stroke-opacity=".35" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+  </div>
+  <div class="row" style="justify-content:center;margin-bottom:14px"><button id="spin">Крутить бутылочку</button><button class="ghost" id="leave">Сменить комнату</button></div>
+  <div class="card q" id="card"></div>
+  <div class="card hidden" id="pm"></div>
+  <div class="row hidden" id="acts" style="justify-content:center"><button class="ghost" id="skip">Пропустить</button><button id="next">Дальше</button></div>
+</section>
+
+<section class="hidden" id="v-msg">
+  <div class="card" id="thr-card"><b>Личные сообщения</b><div id="thr"></div></div>
+  <div class="card hidden" id="chat">
+    <div class="row" style="justify-content:space-between"><b id="chat-n"></b><span class="row"><button class="ghost sm" id="blk">Блок</button><button class="ghost sm" id="rpt">Пожаловаться</button></span></div>
+    <div id="chat-m" style="max-height:50vh;overflow:auto;margin:10px 0"></div>
+    <div class="row"><input id="chat-i" maxlength="500" placeholder="Сообщение"><button id="chat-s">➤</button></div>
+  </div>
+  <button class="ghost" id="mback" style="width:100%">Назад</button>
+</section>
+
+<section class="hidden" id="v-pay">
+  <div class="card"><b>Купить монеты</b><p class="note" id="pay-note"></p><div id="packs"></div></div>
+  <div class="card hidden" id="pay-how"></div>
+  <div class="card"><b>Мои платежи</b><div id="pay-mine"></div></div>
+  <button class="ghost" id="pback" style="width:100%">Назад</button>
+</section>
+
+<section class="hidden" id="v-admin">
+  <div class="card"><div class="row" id="adm-tabs" style="flex-wrap:wrap"></div></div>
+  <div class="card" id="adm-body"></div>
+  <button class="ghost" id="aback" style="width:100%">Назад</button>
+</section>
+<p class="note">Играйте только по обоюдному согласию. Поцелуй — всегда по желанию.</p>
+</main>
+<div id="toast" class="hidden"></div>
+<script>
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ================= ЯЗЫКИ: русский (ключи), азербайджанский, английский =================
+const LANGS=[['ru','Русский'],['az','Azərbaycanca'],['en','English']];
+const LOC={ru:'ru-RU',az:'az-AZ',en:'en-GB'};
+const W=[
+['💋 Целуй и знакомься','💋 Öp və tanış ol','💋 Kiss & Meet'],
+['Целуй и знакомься — бутылочка','Öp və tanış ol — şüşə','Kiss & Meet — Spin the Bottle'],
+['Бутылочка для знакомств · 18+','Tanışlıq üçün şüşə oyunu · 18+','Spin the bottle for meeting people · 18+'],
+['Панель','Panel','Panel'],['Выйти','Çıxış','Log out'],['Вход','Giriş','Log in'],['Регистрация','Qeydiyyat','Sign up'],
+['Почта','E-poçt','Email'],['Пароль (от 8 символов)','Şifrə (ən azı 8 simvol)','Password (8+ characters)'],
+['Имя','Ad','Name'],['Город','Şəhər','City'],['О себе','Özün haqqında','About you'],
+['Мне есть 18 лет и я принимаю правила сервиса','Mənim 18 yaşım var və xidmətin qaydalarını qəbul edirəm','I am 18 or older and accept the rules of the service'],
+['Войти','Daxil ol','Log in'],['Зарегистрироваться','Qeydiyyatdan keç','Sign up'],
+['Быстрая игра','Sürətli oyun','Quick game'],['Открытые комнаты','Açıq otaqlar','Open rooms'],
+['Приватная комната','Şəxsi otaq','Private room'],['Создать приватную комнату','Şəxsi otaq yarat','Create a private room'],
+['Скопировать ссылку-приглашение','Dəvət linkini köçür','Copy invitation link'],
+['Нажмите на игрока, чтобы подарить подарок или пожаловаться.','Hədiyyə vermək və ya şikayət etmək üçün oyunçuya toxunun.','Tap a player to send a gift or report them.'],
+['Крутит:','Fırladır:','Spinning:'],['Знакомство','Tanışlıq','Get to know'],['Флирт','Flirt','Flirt'],['Поцелуй','Öpüş','Kiss'],
+['Крутить бутылочку','Şüşəni fırlat','Spin the bottle'],['Сменить комнату','Otağı dəyiş','Change room'],
+['Пропустить','Keç','Skip'],['Дальше','Növbəti','Next'],['Личные сообщения','Şəxsi mesajlar','Private messages'],
+['Блок','Blokla','Block'],['Разблок.','Blokdan çıxar','Unblock'],['Пожаловаться','Şikayət et','Report'],['Назад','Geri','Back'],
+['Играйте только по обоюдному согласию. Поцелуй — всегда по желанию.','Yalnız qarşılıqlı razılıqla oynayın. Öpüş həmişə könüllüdür.','Play only with mutual consent. A kiss is always optional.'],
+['Код приглашения','Dəvət kodu','Invitation code'],['Сообщение','Mesaj','Message'],['Ошибка','Xəta','Error'],
+[' · админ',' · admin',' · admin'],[' · модератор',' · moderator',' · moderator'],
+['Соединение закрыто','Bağlantı kəsildi','Connection closed'],['Нет соединения','Bağlantı yoxdur','No connection'],
+['Все комнаты заняты — создайте приватную','Bütün otaqlar doludur — şəxsi otaq yaradın','All rooms are full — create a private one'],
+['Введите код приглашения','Dəvət kodunu daxil edin','Enter the invitation code'],
+['Ссылка скопирована','Link köçürüldü','Link copied'],['Скопируйте ссылку','Linki köçürün','Copy the link'],
+['Комната','Otaq','Room'],['Приватная комната · код {0}','Şəxsi otaq · kod {0}','Private room · code {0}'],
+['✉️ Сообщение от {0}','✉️ {0} sizə mesaj yazdı','✉️ Message from {0}'],
+['Ждём игроков…','Oyunçular gözlənilir…','Waiting for players…'],
+['{0} дарит {1} игроку {2}','{0} oyunçu {2}-ə {1} hədiyyə edir','{0} sends {1} to {2}'],
+['Модератор удалил вас из комнаты','Moderator sizi otaqdan çıxartdı','A moderator removed you from the room'],
+['Ждём ход…','Növbə gözlənilir…','Waiting for your turn…'],
+['Нужно минимум 3 игрока (сейчас {0})…','Ən azı 3 oyunçu lazımdır (indi {0})…','At least 3 players needed (now {0})…'],
+['Нажмите «Крутить» 🍾','«Fırlat» düyməsinə basın 🍾','Press “Spin” 🍾'],
+['✉️ Написать','✉️ Yaz','✉️ Message'],['Опишите, что произошло','Nə baş verdiyini yazın','Describe what happened'],
+['Жалоба отправлена','Şikayət göndərildi','Report sent'],['Крутится…','Fırlanır…','Spinning…'],
+['Сообщений пока нет. Нажмите на игрока в комнате и выберите «Написать».','Hələ mesaj yoxdur. Otaqda oyunçuya toxunun və «Yaz» seçin.','No messages yet. Tap a player in a room and choose “Message”.'],
+['Опишите, что произошло. К жалобе будут приложены последние сообщения переписки.','Nə baş verdiyini yazın. Şikayətə yazışmanın son mesajları əlavə olunacaq.','Describe what happened. The latest messages of the chat will be attached to the report.'],
+['Обзор','Ümumi baxış','Overview'],['Люди','İstifadəçilər','People'],['Жалобы','Şikayətlər','Reports'],['Комнаты','Otaqlar','Rooms'],
+['Журнал','Jurnal','Log'],['Объявление','Elan','Announcement'],
+['игрок','oyunçu','player'],['модератор','moderator','moderator'],['админ','admin','admin'],
+['пользователей','istifadəçi','users'],['новых за сутки','sutka ərzində yeni','new in 24 h'],['сейчас на сайте','hazırda saytda','online now'],
+['в комнатах ({0})','otaqlarda ({0})','in rooms ({0})'],['сообщений за сутки','sutka ərzində mesaj','messages in 24 h'],
+['подарков за сутки','sutka ərzində hədiyyə','gifts in 24 h'],['заблокировано','bloklanıb','blocked'],['открытых жалоб','açıq şikayət','open reports'],
+['Имя или #id','Ad və ya #id','Name or #id'],['Имя, #id или почта','Ad, #id və ya e-poçt','Name, #id or email'],['Найти','Tap','Search'],
+['до {0}','{0}-dək','until {0}'],['навсегда','həmişəlik','permanently'],
+['Снять модератора','Moderatorluğu al','Remove moderator'],['Сделать модератором','Moderator et','Make moderator'],['Монеты','Sikkələr','Coins'],
+['Никого не найдено','Heç kim tapılmadı','Nobody found'],['Готово','Hazırdır','Done'],['Открытых жалоб нет','Açıq şikayət yoxdur','No open reports'],
+['Приватная · {0}','Şəxsi · {0}','Private · {0}'],['Закрыть','Bağla','Close'],['Выгнать','Çıxart','Kick'],['Пусто','Boşdur','Empty'],
+['Сейчас в комнатах никого нет','İndi otaqlarda heç kim yoxdur','Nobody is in the rooms right now'],['Журнал пуст','Jurnal boşdur','The log is empty'],
+['Объявление всем, кто сейчас на сайте','Hazırda saytda olan hər kəsə elan','Announcement to everyone online now'],['Отправить','Göndər','Send'],
+['Срок блокировки: например 5м, 12ч, 3д, 30д.','Bloklama müddəti: məsələn 5m, 12h, 3d, 30d (m — dəqiqə, h — saat, d — gün).','Block duration, e.g. 5m, 12h, 3d, 30d (m — minutes, h — hours, d — days).'],
+['\nМинимум 5 минут, максимум 30 дней.','\nMinimum 5 dəqiqə, maksimum 30 gün.','\nMinimum 5 minutes, maximum 30 days.'],
+['\nОт 5 минут. Оставьте пустым — заблокировать навсегда.','\n5 dəqiqədən. Boş buraxın — həmişəlik bloklamaq üçün.','\nFrom 5 minutes. Leave empty to block permanently.'],
+['Не понял срок. Пример: 5м, 12ч или 3д','Müddət başa düşülmədi. Nümunə: 5m, 12h və ya 3d','Could not read the duration. Example: 5m, 12h or 3d'],
+['Причина блокировки (её увидит пользователь)','Bloklama səbəbi (istifadəçi görəcək)','Reason for the block (the user will see it)'],
+['Сколько монет начислить? Можно отрицательное число.','Neçə sikkə əlavə edilsin? Mənfi rəqəm də ola bilər.','How many coins to add? A negative number is allowed.'],
+['Закрыть комнату и выгнать всех игроков?','Otaq bağlansın və bütün oyunçular çıxarılsın?','Close the room and kick all players?'],
+['Отправлено всем','Hamıya göndərildi','Sent to everyone'],
+['блокировка','bloklama','block'],['разблокировка','blokdan çıxarma','unblock'],['выгон из комнаты','otaqdan çıxarma','kick from room'],
+['закрытие комнаты','otağın bağlanması','room closed'],['смена роли','rolun dəyişdirilməsi','role change'],['монеты','sikkələr','coins'],
+['объявление','elan','announcement'],['жалоба закрыта','şikayət bağlandı','report closed'],
+['{0} дн. {1} ч.','{0} gün {1} saat','{0} d {1} h'],['{0} ч. {1} мин.','{0} saat {1} dəq.','{0} h {1} min'],['{0} мин.','{0} dəq.','{0} min'],
+['осталось','qalıb','left'],
+['🪙 Купить монеты','🪙 Sikkə al','🪙 Buy coins'],['Купить монеты','Sikkə al','Buy coins'],
+['Монеты нужны для подарков. Оплата — переводом через M10.','Sikkələr hədiyyələr üçün lazımdır. Ödəniş M10 vasitəsilə köçürmə ilə edilir.','Coins are used for gifts. Payment is a transfer via M10.'],
+['Купить','Al','Buy'],['Оплата пока не подключена','Ödəniş hələ qoşulmayıb','Payments are not set up yet'],
+['Переведите {0} ₼ через M10 на номер {1}. В комментарии к переводу укажите код {2}. Монеты будут зачислены после подтверждения платежа.','M10 vasitəsilə {1} nömrəsinə {0} ₼ köçürün. Köçürmənin şərhində {2} kodunu yazın. Ödəniş təsdiqləndikdən sonra sikkələr hesabınıza əlavə olunacaq.','Transfer {0} ₼ via M10 to {1}. Put the code {2} in the transfer comment. Coins will be added after the payment is confirmed.'],
+['{0} 🪙 за {1} ₼','{0} 🪙 — {1} ₼','{0} 🪙 for {1} ₼'],
+['Мои платежи','Mənim ödənişlərim','My payments'],['Платежей пока нет','Hələ ödəniş yoxdur','No payments yet'],
+['ожидает подтверждения','təsdiq gözləyir','awaiting confirmation'],['зачислено','əlavə edildi','credited'],['отклонено','rədd edildi','rejected'],
+['Платёж подтверждён: +{0} монет','Ödəniş təsdiqləndi: +{0} sikkə','Payment confirmed: +{0} coins'],
+['Платежи','Ödənişlər','Payments'],['Подтвердить','Təsdiqlə','Confirm'],['Отклонить','Rədd et','Reject'],
+['Нет платежей, ожидающих подтверждения','Təsdiq gözləyən ödəniş yoxdur','No payments awaiting confirmation'],
+['Подтвердите платёж только после того, как увидели перевод в приложении M10 (сумма и код в комментарии).','Ödənişi yalnız M10 tətbiqində köçürməni (məbləğ və şərhdəki kod) gördükdən sonra təsdiqləyin.','Confirm a payment only after you see the transfer in the M10 app (amount and the code in the comment).'],
+['Подтвердить платёж и зачислить монеты?','Ödəniş təsdiqlənsin və sikkələr əlavə edilsin?','Confirm the payment and credit the coins?'],
+['платёж','ödəniş','payment'],
+['Оплата не подключена','Ödəniş qoşulmayıb','Payments are not set up'],['Неизвестный пакет','Naməlum paket','Unknown pack'],
+['Слишком много неоплаченных заявок','Çoxlu ödənilməmiş sorğu var','Too many unpaid requests'],
+['Заявка не найдена или уже обработана','Sorğu tapılmadı və ya artıq işlənib','Request not found or already processed'],
+['не удалось','alınmadı','failed'],
+['Оплата через M10. Монеты зачисляются автоматически после оплаты.','Ödəniş M10 vasitəsilə. Sikkələr ödənişdən sonra avtomatik əlavə olunur.','Payment via M10. Coins are credited automatically after payment.'],
+['Откроется страница оплаты M10. После оплаты монеты зачислятся автоматически.','M10 ödəniş səhifəsi açılacaq. Ödənişdən sonra sikkələr avtomatik əlavə olunacaq.','The M10 payment page will open. Coins are credited automatically after payment.'],
+['Перейти к оплате','Ödənişə keç','Go to payment'],
+['Не удалось создать платёж, попробуйте позже','Ödənişi yaratmaq mümkün olmadı, sonra yenidən cəhd edin','Could not create the payment, please try later'],
+['Этот платёж зачисляется автоматически','Bu ödəniş avtomatik əlavə olunur','This payment is credited automatically'],
+['Номер комнаты (1–1000)','Otaq nömrəsi (1–1000)','Room number (1–1000)'],
+['Только с игроками','Yalnız oyunçuları olanlar','Only with players'],['Все комнаты','Bütün otaqlar','All rooms'],
+['Сейчас играют: {0} · комнат с игроками: {1}','İndi oynayır: {0} · oyunçusu olan otaqlar: {1}','Playing now: {0} · rooms with players: {1}'],
+['Комнаты не найдены','Otaqlar tapılmadı','No rooms found'],
+// сообщения сервера
+['Аккаунт заблокирован','Hesab bloklanıb','Account blocked'],['Войдите в аккаунт','Hesabınıza daxil olun','Please log in'],
+['Игрок не найден','Oyunçu tapılmadı','Player not found'],
+['Минимальный срок блокировки — 5 минут','Minimum bloklama müddəti 5 dəqiqədir','The minimum block duration is 5 minutes'],
+['Модератор может блокировать на срок от 5 минут до 30 дней','Moderator 5 dəqiqədən 30 günədək bloklaya bilər','A moderator can block for 5 minutes to 30 days'],
+['Не найден','Tapılmadı','Not found'],['Неверная почта или пароль','E-poçt və ya şifrə yanlışdır','Wrong email or password'],
+['Недопустимо','Yolverilməzdir','Not allowed'],['Недостаточно прав','Kifayət qədər səlahiyyət yoxdur','Not enough permissions'],
+['Нельзя блокировать этого пользователя','Bu istifadəçini bloklamaq olmaz','You cannot block this user'],
+['Нельзя выгнать этого пользователя','Bu istifadəçini otaqdan çıxartmaq olmaz','You cannot kick this user'],
+['Нельзя написать этому пользователю','Bu istifadəçiyə yazmaq olmaz','You cannot message this user'],
+['Нет такой комнаты','Belə otaq yoxdur','No such room'],['Пользователь не найден','İstifadəçi tapılmadı','User not found'],
+['Проверьте почту, имя (2–16 символов) и пароль (от 8 символов)','E-poçtu, adı (2–16 simvol) və şifrəni (ən azı 8 simvol) yoxlayın','Check your email, name (2–16 characters) and password (8+ characters)'],
+['Пустое сообщение','Boş mesaj','Empty message'],['Пустой текст','Boş mətn','Empty text'],
+['Сервис только для тех, кому есть 18 лет','Xidmət yalnız 18 yaşı olanlar üçündür','This service is for people aged 18 and over'],
+['Слишком много попыток, подождите','Çox cəhd edildi, bir az gözləyin','Too many attempts, please wait'],
+['Слишком часто, подождите минуту','Çox tez-tez, bir dəqiqə gözləyin','Too fast, please wait a minute'],
+['Сообщение не доставлено: один из вас заблокировал другого','Mesaj çatdırılmadı: sizdən biri digərini bloklayıb','Message not delivered: one of you has blocked the other'],
+['Эта почта уже зарегистрирована','Bu e-poçt artıq qeydiyyatdan keçib','This email is already registered'],
+['Комната заполнена','Otaq doludur','The room is full'],['Комната не найдена','Otaq tapılmadı','Room not found'],
+['Не хватает монет','Sikkə çatmır','Not enough coins']
+['Забыли пароль?','Şifrəni unutmusunuz?','Forgot password?'],
+['Восстановление пароля','Şifrənin bərpası','Password recovery'],
+['Укажите почту, с которой вы регистрировались. Мы отправим ссылку для создания нового пароля.','Qeydiyyatdan keçdiyiniz e-poçtu daxil edin. Yeni şifrə yaratmaq üçün link göndərəcəyik.','Enter the email you signed up with. We will send you a link to create a new password.'],
+['Отправить ссылку','Link göndər','Send link'],
+['Назад ко входу','Girişə qayıt','Back to login'],
+['Если такая почта зарегистрирована, мы отправили на неё письмо со ссылкой (действует 1 час). Проверьте и папку «Спам».','Bu e-poçt qeydiyyatdadırsa, ona link olan məktub göndərildi (1 saat qüvvədədir). «Spam» qovluğuna da baxın.','If this email is registered, we have sent you a message with a link (valid for 1 hour). Check your Spam folder too.'],
+['Новый пароль','Yeni şifrə','New password'],
+['Новый пароль (от 8 символов)','Yeni şifrə (ən azı 8 simvol)','New password (at least 8 characters)'],
+['Сохранить пароль','Şifrəni saxla','Save password'],
+['Пароль изменён. Теперь войдите с новым паролем.','Şifrə dəyişdirildi. İndi yeni şifrə ilə daxil olun.','Password changed. Now log in with the new password.'],
+['Введите почту','E-poçtu daxil edin','Enter your email'],
+['Ссылка недействительна или устарела. Запросите новую.','Link etibarsızdır və ya vaxtı keçib. Yenisini tələb edin.','The link is invalid or has expired. Request a new one.'],
+['Пароль должен быть не короче 8 символов','Şifrə ən azı 8 simvoldan ibarət olmalıdır','The password must be at least 8 characters long'],
+['Восстановление пароля сейчас недоступно','Şifrənin bərpası hazırda əlçatmazdır','Password recovery is currently unavailable'],
+['Почта не подтверждена. Проверьте письмо со ссылкой (и папку «Спам») или отправьте его ещё раз.','E-poçt təsdiqlənməyib. Linki olan məktuba (və «Spam» qovluğuna) baxın və ya yenidən göndərin.','Email not confirmed. Check the message with the link (and your Spam folder) or send it again.'],
+['Отправить письмо ещё раз','Məktubu yenidən göndər','Send the email again'],
+['Мы отправили письмо на вашу почту. Перейдите по ссылке из него, чтобы подтвердить почту и войти (проверьте и папку «Спам»).','E-poçtunuza məktub göndərdik. E-poçtu təsdiqləmək və daxil olmaq üçün məktubdakı linkə keçin («Spam» qovluğuna da baxın).','We have sent a message to your email. Open the link in it to confirm your email and log in (check your Spam folder too).'],
+['Если такая почта ждёт подтверждения, мы отправили письмо ещё раз.','Bu e-poçt təsdiq gözləyirsə, məktubu yenidən göndərdik.','If this email is waiting for confirmation, we have sent the message again.'],
+['Почта подтверждена. Добро пожаловать!','E-poçt təsdiqləndi. Xoş gəlmisiniz!','Email confirmed. Welcome!'],
+];
+const D={az:{},en:{}};
+W.forEach(r=>{D.az[r[0]]=r[1];D.en[r[0]]=r[2]});
+const GN={rose:['🌹 Роза','🌹 Qızılgül','🌹 Rose'],heart:['💖 Сердце','💖 Ürək','💖 Heart'],champ:['🥂 Шампанское','🥂 Şampan','🥂 Champagne'],ring:['💍 Кольцо','💍 Üzük','💍 Ring']};
+const QS={
+ru:{soft:['Расскажи о самом необычном месте, где ты бывал(а).','Какое твоё главное хобби и как оно началось?','Что в людях тебе нравится больше всего?','Идеальное первое свидание — какое оно?','Какой фильм ты можешь пересматривать бесконечно?','О чём ты мечтаешь в этом году?'],
+ flirt:['Сделай искренний комплимент тому, на кого указала бутылочка.','Что тебя сразу привлекает в человеке?','Расскажи про самое романтичное, что с тобой случалось.','Придумай название для вашего первого свидания.','Задай тому, на кого указала бутылочка, любой вопрос о нём.'],
+ kiss:['Поцелуй в щёку — если оба согласны. Иначе — тёплое объятие.','Воздушный поцелуй и улыбка друг другу.','Поцелуй руки — по желанию обоих. Или комплимент вместо него.','Если оба хотите — короткий поцелуй. Если нет — расскажите, чем вас зацепил другой.']},
+az:{soft:['Ən qeyri-adi getdiyin yer haqqında danış.','Əsas hobbin nədir və necə başlayıb?','İnsanlarda ən çox nəyi bəyənirsən?','İdeal ilk görüş necə olmalıdır?','Dəfələrlə izləyə biləcəyin film hansıdır?','Bu il nə arzulayırsan?'],
+ flirt:['Şüşənin göstərdiyi adama səmimi kompliment de.','İnsanda səni dərhal nə cəlb edir?','Başına gələn ən romantik hadisəni danış.','İlk görüşünüz üçün ad fikirləş.','Şüşənin göstərdiyi adama özü haqqında istənilən sual ver.'],
+ kiss:['Yanağından öp — hər ikiniz razısınızsa. Əks halda isti qucaqlaşma.','Bir-birinizə hava öpüşü göndərin və gülümsəyin.','Əlindən öp — hər ikinizin istəyi ilə. Və ya əvəzinə kompliment.','İkiniz də istəyirsinizsə — qısa öpüş. İstəmirsinizsə — digərinin sizi nə ilə cəlb etdiyini deyin.']},
+en:{soft:['Tell us about the most unusual place you have been to.','What is your main hobby and how did it start?','What do you like most about people?','What does your ideal first date look like?','Which movie can you rewatch endlessly?','What are you dreaming about this year?'],
+ flirt:['Give a sincere compliment to the person the bottle points at.','What attracts you to a person right away?','Tell us about the most romantic thing that ever happened to you.','Come up with a name for your first date.','Ask the person the bottle points at any question about themselves.'],
+ kiss:['A kiss on the cheek — only if you both agree. Otherwise, a warm hug.','A blown kiss and a smile for each other.','A kiss on the hand — if you both want it. Or a compliment instead.','If you both want to — a quick kiss. If not, tell each other what caught your attention.']}
+};
+const ACT={ban:'блокировка',unban:'разблокировка',kick:'выгон из комнаты','close-room':'закрытие комнаты',role:'смена роли',coins:'монеты',announce:'объявление','report-done':'жалоба закрыта',pay:'платёж'};
+let lang=(()=>{try{const s=localStorage.getItem('lang');if(s==='ru'||s==='az'||s==='en')return s}catch(e){}const n=(navigator.language||'ru').slice(0,2);return n==='az'?'az':n==='en'?'en':'ru'})();
+const t=(s,...a)=>{let r=(D[lang]&&D[lang][s])||s;a.forEach((v,i)=>{r=r.split('{'+i+'}').join(v)});return r};
+const gn=k=>(GN[k]||[k,k,k])[LANGS.findIndex(l=>l[0]===lang)];
+function walk(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){const raw=n.__ru!==undefined?n.__ru:n.nodeValue,k=raw.trim();
+    if(!k||!(k in D.az))continue;if(n.__ru===undefined)n.__ru=raw;n.nodeValue=raw.replace(k,t(k))}}
+function apply(){
+  document.documentElement.lang=lang;document.title=t('Целуй и знакомься — бутылочка');
+  $('rc').placeholder=t('Код приглашения');$('rq').placeholder=t('Номер комнаты (1–1000)');$('chat-i').placeholder=t('Сообщение');
+  $('langs').innerHTML=LANGS.map(l=>'<button class="sm'+(l[0]===lang?'':' ghost')+'" data-l="'+l[0]+'">'+l[1]+'</button>').join('');
+  walk(document.body);
+}
+const vis=n=>!$('v-'+n).classList.contains('hidden');
+function setLang(l){lang=l;try{localStorage.setItem('lang',l)}catch(e){}apply();refresh()}
+$('langs').onclick=e=>{const b=e.target.closest('button[data-l]');if(b)setLang(b.dataset.l)};
+function refresh(){
+  if(!me){authMode(reg);return}
+  bar();
+  if(vis('lobby'))loadRooms();
+  else if(vis('game')){hdr();draw(-1);if(spinRes&&locked&&!busy)showCard()}
+  else if(vis('msg')){if(dmTo&&!$('chat').classList.contains('hidden'))loadChat();else loadThreads().catch(()=>{})}
+  else if(vis('admin'))loadAdmin();
+  else if(vis('pay'))loadPay().catch(()=>{});
+}
+
+// ================= приложение =================
+let me=null,gifts={},ws=null,pl=[],turn=null,angle=0,busy=false,reg=false,mode='soft',sel=null,locked=false,wsp=null,cur={},rl=[],poll=null,dmTo=null,inRoom=false,unread=0,spinRes=null;
+const api=async(p,b)=>{const r=await fetch('/api/'+p,b===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(t(j.error||'Ошибка')),{data:j});return j};
+const view=v=>['auth','forgot','reset','lobby','game','admin','msg','pay'].forEach(n=>$('v-'+n).classList.toggle('hidden',n!==v));
+let tt;const toast=(s,ms=3200)=>{const x=$('toast');x.textContent=s;x.classList.remove('hidden');clearTimeout(tt);tt=setTimeout(()=>x.classList.add('hidden'),ms)};
+const fd=x=>new Date(x).toLocaleString(LOC[lang],{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function left(ms){const m=Math.max(1,Math.ceil(ms/60000)),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return d?t('{0} дн. {1} ч.',d,h):h?t('{0} ч. {1} мин.',h,m%60):t('{0} мин.',m)}
+const banMsg=b=>t('Аккаунт заблокирован')+(b.until?' ('+t('осталось')+' '+left(b.until-Date.now())+')':' '+t('навсегда'))+(b.reason?': '+b.reason:'');
+function bar(){$('me').textContent=me.name+' · 🪙 '+me.coins+(me.role==='admin'?t(' · админ'):me.role==='moderator'?t(' · модератор'):'');$('adm').classList.toggle('hidden',me.role==='user')}
+let resetTok='';
+async function boot(){const vt=new URLSearchParams(location.search).get('verify');
+if(vt){history.replaceState(null,'',location.pathname);try{await api('verify',{token:vt});toast(t('Почта подтверждена. Добро пожаловать!'),6000)}catch(e){$('bar').classList.add('hidden');view('auth');$('aerr').textContent=e.data&&e.data.ban?banMsg(e.data.ban):e.message;return}}
+const rt=new URLSearchParams(location.search).get('reset');if(rt){resetTok=rt;history.replaceState(null,'',location.pathname);$('bar').classList.add('hidden');view('reset');return}
+try{const j=await api('me');me=j.user;gifts=j.gifts;$('bar').classList.remove('hidden');bar();goLobby();const q=new URLSearchParams(location.search).get('room');if(q){history.replaceState(null,'',location.pathname);join(q.toUpperCase())}openWs().catch(()=>{});loadThreads().catch(()=>{})}catch(e){$('bar').classList.add('hidden');view('auth')}}
+function authMode(r){reg=r;$('t-in').classList.toggle('on',!r);$('t-reg').classList.toggle('on',r);document.querySelector('.rf').classList.toggle('hidden',!r);$('go').textContent=t(r?'Зарегистрироваться':'Войти')}
+$('t-in').onclick=()=>authMode(false);$('t-reg').onclick=()=>authMode(true);
+$('go').onclick=async()=>{$('aerr').textContent='';try{
+  $('rvwrap').classList.add('hidden');
+  const j=await api(reg?'register':'login',reg?{email:$('em').value,password:$('pw').value,name:$('nm').value,city:$('ct').value,about:$('ab').value,age18:$('a18').checked,lang}:{email:$('em').value,password:$('pw').value});
+  $('pw').value='';
+  if(j.verify){authMode(false);toast(t('Мы отправили письмо на вашу почту. Перейдите по ссылке из него, чтобы подтвердить почту и войти (проверьте и папку «Спам»).'),12000);return}
+  boot()}catch(e){$('aerr').textContent=e.data&&e.data.ban?banMsg(e.data.ban):e.message;$('rvwrap').classList.toggle('hidden',!(e.data&&e.data.unverified))}};
+$('rv').onclick=async e=>{e.preventDefault();try{await api('resend-verify',{email:$('em').value,lang});toast(t('Если такая почта ждёт подтверждения, мы отправили письмо ещё раз.'),8000)}catch(x){$('aerr').textContent=x.message}};
+$('fg').onclick=e=>{e.preventDefault();$('ferr').textContent='';$('fem').value=$('em').value;view('forgot')};
+document.querySelectorAll('.bk').forEach(a=>a.onclick=e=>{e.preventDefault();resetTok='';view('auth')});
+$('fsend').onclick=async()=>{$('ferr').textContent='';try{await api('forgot',{email:$('fem').value,lang});$('fem').value='';view('auth');toast(t('Если такая почта зарегистрирована, мы отправили на неё письмо со ссылкой (действует 1 час). Проверьте и папку «Спам».'),9000)}catch(e){$('ferr').textContent=e.message}};
+$('rsave').onclick=async()=>{$('rerr').textContent='';try{await api('reset',{token:resetTok,password:$('npw').value});$('npw').value='';resetTok='';view('auth');toast(t('Пароль изменён. Теперь войдите с новым паролем.'),7000)}catch(e){$('rerr').textContent=e.message}};
+$('out').onclick=async()=>{const w=ws;me=null;if(w)w.close();await api('logout',{});boot()};
+
+// ---- комнаты ----
+function openWs(){
+  if(ws&&ws.readyState===1)return Promise.resolve();
+  if(wsp)return wsp;
+  wsp=new Promise((ok,bad)=>{
+    ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+    ws.onopen=()=>{wsp=null;ok()};
+    ws.onmessage=e=>on(JSON.parse(e.data));
+    ws.onclose=()=>{wsp=null;if(me)setTimeout(()=>openWs().catch(()=>{}),3000);if(me&&vis('game')){toast(t('Соединение закрыто'));goLobby()}};
+    ws.onerror=()=>{wsp=null;bad()};
+  });return wsp;
+}
+const sendWs=o=>openWs().then(()=>ws.send(JSON.stringify(o))).catch(()=>toast(t('Нет соединения')));
+const join=room=>sendWs({t:'join',room});
+let rpg=1,rqv='',ronly=false,rtm=null;
+async function loadRooms(){try{
+  const j=await api('rooms?page='+rpg+'&q='+encodeURIComponent(rqv)+(ronly?'&active=1':''));
+  rl=j.rooms;rpg=j.page;
+  $('rstat').textContent=t('Сейчас играют: {0} · комнат с игроками: {1}',j.players,j.active);
+  $('ract').textContent=t(ronly?'Все комнаты':'Только с игроками');
+  $('rpage').textContent=j.page+' / '+j.pages;$('rprev').disabled=j.page<=1;$('rnext').disabled=j.page>=j.pages;
+  $('rooms').innerHTML=j.rooms.length?j.rooms.map(r=>'<div class="u"><span>'+esc(t('Комната')+' '+r.id.slice(1))+' · '+r.n+'/'+r.max+'</span><button class="sm" data-j="'+r.id+'"'+(r.n>=r.max?' disabled':'')+'>'+esc(t('Войти'))+'</button></div>').join(''):'<p class="note">'+esc(t('Комнаты не найдены'))+'</p>'}catch(e){}}
+$('rprev').onclick=()=>{rpg=Math.max(1,rpg-1);loadRooms()};
+$('rnext').onclick=()=>{rpg++;loadRooms()};
+$('ract').onclick=()=>{ronly=!ronly;rpg=1;loadRooms()};
+$('rq').oninput=()=>{clearTimeout(rtm);rtm=setTimeout(()=>{rqv=$('rq').value.replace(/\D/g,'');rpg=1;loadRooms()},250)};
+function goLobby(){inRoom=false;view('lobby');loadRooms();clearInterval(poll);poll=setInterval(()=>{if(!vis('lobby'))clearInterval(poll);else loadRooms()},4000)}
+$('rooms').onclick=e=>{const b=e.target.closest('button[data-j]');if(b)join(b.dataset.j)};
+$('quick').onclick=()=>join('AUTO');
+$('mkp').onclick=()=>sendWs({t:'create'});
+$('jn').onclick=()=>{const c=$('rc').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4)return $('lerr').textContent=t('Введите код приглашения');$('lerr').textContent='';join(c)};
+$('leave').onclick=()=>{sendWs({t:'leave'});goLobby()};
+$('share').onclick=()=>{const u=location.origin+'/?room='+cur.code;(navigator.clipboard?navigator.clipboard.writeText(u).then(()=>toast(t('Ссылка скопирована'))):Promise.reject()).catch(()=>prompt(t('Скопируйте ссылку'),u))};
+const hdr=()=>{$('code').textContent=(cur.pub?t('Комната')+' '+cur.code.slice(1):t('Приватная комната · код {0}',cur.code))+' · '+pl.length+'/8'};
+function showCard(){if(!spinRes)return;const a=pl.find(p=>p.id===spinRes.turn),h=pl.find(p=>p.id===spinRes.hit);
+  $('card').innerHTML='<small>'+esc(a?a.name:'?')+' → '+esc(h?h.name:'?')+'</small>'+esc((QS[lang][spinRes.mode]||QS[lang].soft)[spinRes.qi]||'')}
+function on(m){
+  if(m.t==='state'){pl=m.players;turn=m.turn;hdr();if(!busy)draw(-1)}
+  else if(m.t==='me'){me.coins=m.coins;bar()}
+  else if(m.t==='spin')runSpin(m);
+  else if(m.t==='gift')toast(t('{0} дарит {1} игроку {2}',m.from,gn(m.gift),m.to));
+  else if(m.t==='err')toast(t(m.m));
+  else if(m.t==='announce')toast('📢 '+m.m,9000);
+  else if(m.t==='paid'){toast(t('Платёж подтверждён: +{0} монет',m.coins),6000);if(vis('pay'))loadPay().catch(()=>{})}
+  else if(m.t==='kicked'){toast(t('Модератор удалил вас из комнаты'));goLobby()}
+  else if(m.t==='dm'){if(dmTo&&dmTo.id===m.from&&vis('msg'))loadChat();else{loadThreads().catch(()=>{});toast(t('✉️ Сообщение от {0}',m.name))}}
+  else if(m.t==='joined'){cur=m;inRoom=true;pl=[];spinRes=null;hdr();$('share-row').classList.toggle('hidden',m.pub);$('card').textContent=t('Ждём игроков…');$('pm').classList.add('hidden');$('acts').classList.add('hidden');busy=false;locked=false;clearInterval(poll);view('game')}
+}
+function draw(hit){
+  const tb=$('table');tb.querySelectorAll('.pl').forEach(e=>e.remove());
+  pl.forEach((p,i)=>{const d=document.createElement('div');d.className='pl'+(p.id===turn?' me':'')+(p.id===hit?' hit':'');d.textContent=p.name;
+    const a=i/pl.length*2*Math.PI-Math.PI/2;d.style.left=50+44*Math.cos(a)+'%';d.style.top=50+44*Math.sin(a)+'%';
+    d.onclick=()=>pick(p);tb.appendChild(d)});
+  const c=pl.find(p=>p.id===turn),mine=c&&c.id===me.id;
+  $('who').textContent=c?c.name:'—';
+  $('spin').disabled=busy||pl.length<3||!mine;$('spin').textContent=t(mine?'Крутить бутылочку':'Ждём ход…');
+  if(!busy&&!locked)$('card').textContent=pl.length<3?t('Нужно минимум 3 игрока (сейчас {0})…',pl.length):t('Нажмите «Крутить» 🍾');
+}
+function pick(p){
+  if(p.id===me.id)return;sel=p;const b=$('pm');b.classList.remove('hidden');
+  b.innerHTML='<b>'+esc(p.name)+'</b>'+(p.city?' · '+esc(p.city):'')+(p.about?'<br>'+esc(p.about):'')+'<div class="row" style="flex-wrap:wrap;margin-top:10px">'+
+    Object.keys(gifts).map(k=>'<button class="sm" data-g="'+k+'">'+esc(gn(k))+' · '+gifts[k].c+'</button>').join('')+'<button class="sm" data-w="1">'+esc(t('✉️ Написать'))+'</button><button class="ghost sm" data-r="1">'+esc(t('Пожаловаться'))+'</button></div>';
+}
+$('pm').onclick=async e=>{const b=e.target.closest('button');if(!b||!sel)return;
+  if(b.dataset.w){openChat(sel.id,sel.name);return}
+  if(b.dataset.g)sendWs({t:'gift',to:sel.id,gift:b.dataset.g});
+  if(b.dataset.r){const text=prompt(t('Опишите, что произошло'));if(text){try{await api('report',{target:sel.id,text});toast(t('Жалоба отправлена'))}catch(x){toast(x.message)}}}};
+function runSpin(m){
+  busy=true;locked=true;spinRes=null;$('acts').classList.add('hidden');$('card').textContent=t('Крутится…');
+  let hi=pl.findIndex(p=>p.id===m.hit);if(hi<0)hi=0;
+  const c=((angle%360)+360)%360,target=hi/pl.length*360;angle+=1440+((target-c)+360)%360;
+  const b=$('bottle');b.style.transition='transform 3.2s cubic-bezier(.12,.7,.15,1)';b.style.transform='rotate('+angle+'deg)';draw(-1);
+  setTimeout(()=>{busy=false;spinRes={turn:m.turn,hit:m.hit,mode:m.mode,qi:m.qi};showCard();
+    if(m.turn===me.id)$('acts').classList.remove('hidden');draw(m.hit)},3300);
+}
+$('spin').onclick=()=>sendWs({t:'spin',mode});
+const nx=()=>{locked=false;spinRes=null;$('acts').classList.add('hidden');sendWs({t:'next'})};
+$('next').onclick=nx;$('skip').onclick=nx;
+$('modes').onclick=e=>{const m=e.target.dataset.m;if(!m)return;mode=m;[...$('modes').children].forEach(b=>b.classList.toggle('on',b===e.target))};
+
+// ---- личные сообщения ----
+const badge=()=>{$('msgs').textContent='✉️'+(unread?' '+unread:'')};
+async function loadThreads(){const r=await api('dm');unread=r.reduce((a,x)=>a+x.unread,0);badge();
+  $('thr').innerHTML=r.length?r.map(x=>'<div class="u" data-o="'+x.id+'" data-n="'+esc(x.name)+'" style="cursor:pointer"><span><b>'+esc(x.name)+'</b>'+(x.unread?' <span style="color:var(--acc)">● '+x.unread+'</span>':'')+'<br><span class="note">'+esc(x.last||'')+'</span></span></div>').join(''):'<p class="note">'+esc(t('Сообщений пока нет. Нажмите на игрока в комнате и выберите «Написать».'))+'</p>'}
+$('msgs').onclick=()=>{dmTo=null;$('chat').classList.add('hidden');$('thr-card').classList.remove('hidden');view('msg');loadThreads().catch(e=>toast(e.message))};
+$('thr').onclick=e=>{const r=e.target.closest('[data-o]');if(r)openChat(+r.dataset.o,r.dataset.n)};
+async function loadChat(){try{const j=await api('dm/'+dmTo.id);dmTo.blocked=j.blocked;$('blk').textContent=t(j.blocked?'Разблок.':'Блок');
+  const c=$('chat-m');c.innerHTML=j.msgs.map(m=>'<div class="mm'+(m.mine?' me':'')+'">'+esc(m.text)+'</div>').join('');c.scrollTop=c.scrollHeight;loadThreads().catch(()=>{})}catch(e){toast(e.message)}}
+function openChat(id,name){dmTo={id,name};$('chat-n').textContent=name;$('thr-card').classList.add('hidden');$('chat').classList.remove('hidden');view('msg');loadChat()}
+$('chat-s').onclick=async()=>{const x=$('chat-i').value.trim();if(!x)return;try{await api('dm',{to:dmTo.id,text:x});$('chat-i').value='';loadChat()}catch(e){toast(e.message)}};
+$('chat-i').onkeydown=e=>{if(e.key==='Enter')$('chat-s').click()};
+$('blk').onclick=async()=>{try{await api('block',{id:dmTo.id,block:!dmTo.blocked});loadChat()}catch(e){toast(e.message)}};
+$('rpt').onclick=async()=>{const text=prompt(t('Опишите, что произошло. К жалобе будут приложены последние сообщения переписки.'));if(text)try{await api('report',{target:dmTo.id,text,withDm:true});toast(t('Жалоба отправлена'))}catch(e){toast(e.message)}};
+$('mback').onclick=()=>{if(!$('chat').classList.contains('hidden')){dmTo=null;$('chat').classList.add('hidden');$('thr-card').classList.remove('hidden');loadThreads().catch(()=>{})}else if(inRoom)view('game');else goLobby()};
+
+// ---- покупка монет ----
+const stLabel={pending:'ожидает подтверждения',paid:'зачислено',rejected:'отклонено',failed:'не удалось'};
+async function loadPay(){
+  const [inf,mine]=await Promise.all([api('pay/info'),api('pay/mine')]);
+  $('pay-note').textContent=inf.auto?t('Оплата через M10. Монеты зачисляются автоматически после оплаты.'):inf.phone?t('Монеты нужны для подарков. Оплата — переводом через M10.'):t('Оплата пока не подключена');
+  $('packs').innerHTML=Object.keys(inf.packs).map(k=>'<div class="u"><span>'+esc(t('{0} 🪙 за {1} ₼',inf.packs[k].coins,inf.packs[k].azn))+'</span><button class="sm" data-p="'+k+'"'+(inf.phone||inf.auto?'':' disabled')+'>'+esc(t('Купить'))+'</button></div>').join('');
+  $('pay-mine').innerHTML=mine.length?mine.map(p=>'<div class="u"><span>#'+p.id+' · '+esc(t('{0} 🪙 за {1} ₼',p.coins,p.azn))+'<br><span class="note">'+fd(p.created)+'</span></span><b>'+esc(t(stLabel[p.status]||p.status))+'</b></div>').join(''):'<p class="note">'+esc(t('Платежей пока нет'))+'</p>';
+}
+$('buy').onclick=()=>{$('pay-how').classList.add('hidden');view('pay');loadPay().catch(e=>toast(e.message))};
+$('pback').onclick=goLobby;
+setInterval(()=>{if(vis('pay'))loadPay().catch(()=>{})},4000);
+$('packs').onclick=async e=>{const b=e.target.closest('button[data-p]');if(!b)return;
+  try{const r=await api('pay/request',{pack:b.dataset.p});const h=$('pay-how');h.classList.remove('hidden');
+    h.innerHTML=r.payUrl?'<b>#'+r.id+'</b><p>'+esc(t('Откроется страница оплаты M10. После оплаты монеты зачислятся автоматически.'))+'</p><a href="'+esc(r.payUrl)+'" target="_blank" rel="noopener" style="display:block;text-align:center;background:var(--acc);color:#fff;border-radius:12px;padding:12px;text-decoration:none;font-weight:600">'+esc(t('Перейти к оплате'))+'</a>'
+      :'<b>#'+r.id+'</b><p>'+esc(t('Переведите {0} ₼ через M10 на номер {1}. В комментарии к переводу укажите код {2}. Монеты будут зачислены после подтверждения платежа.',r.azn,r.phone,r.id))+'</p>';
+    loadPay()}catch(x){toast(x.message)}};
+
+// ---- панель модератора / администратора ----
+$('adm').onclick=()=>{view('admin');loadAdmin()};$('aback').onclick=goLobby;
+let atab='stats',uqv='';
+const TABS=[['stats','Обзор'],['users','Люди'],['reps','Жалобы'],['rooms','Комнаты'],['log','Журнал',1],['ann','Объявление',1],['pay','Платежи',1]];
+const parseTerm=s=>{s=(s||'').trim().toLowerCase();if(!s)return 0;const m=s.match(/^(\d+)\s*(мин|м|m|ч|h|д|d)?$/);if(!m)return null;const n=+m[1],u=m[2]||'д';return /^(мин|м|m)$/.test(u)?n:/^(ч|h)$/.test(u)?n*60:n*1440};
+const body=x=>{$('adm-body').innerHTML=x};
+const rl8=r=>esc(t(r));
+function loadAdmin(){
+  $('adm-tabs').innerHTML=TABS.filter(x=>!x[2]||me.role==='admin').map(x=>'<button class="sm'+(x[0]===atab?'':' ghost')+'" data-t="'+x[0]+'">'+esc(t(x[1]))+'</button>').join('');
+  const f={stats:tStats,users:tUsers,reps:tReps,rooms:tRooms,log:tLog,ann:tAnn,pay:tPay}[atab];
+  Promise.resolve(f()).catch(e=>toast(e.message));
+}
+async function tStats(){const s=await api('mod/stats');
+  const it=(n,l)=>'<div class="card" style="text-align:center;margin:0"><div style="font-size:24px;font-weight:800;color:var(--acc)">'+n+'</div><div class="note">'+esc(l)+'</div></div>';
+  body('<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+it(s.users,t('пользователей'))+it(s.newDay,t('новых за сутки'))+it(s.online,t('сейчас на сайте'))+it(s.inRooms,t('в комнатах ({0})',s.rooms))+it(s.dms,t('сообщений за сутки'))+it(s.gifts,t('подарков за сутки'))+it(s.banned,t('заблокировано'))+it(s.reports,t('открытых жалоб'))+'</div>')}
+async function tUsers(){const us=await api('mod/users?q='+encodeURIComponent(uqv)),adm=me.role==='admin';
+  body('<div class="row"><input id="uq" value="'+esc(uqv)+'" placeholder="'+esc(t(adm?'Имя, #id или почта':'Имя или #id'))+'"><button id="uqb">'+esc(t('Найти'))+'</button></div>'+
+  (us.length?us.map(u=>'<div class="u"><span>#'+u.id+' <b>'+esc(u.name)+'</b> · '+esc(t(u.role==='user'?'игрок':u.role==='moderator'?'модератор':'админ'))+(u.banned?' · 🚫 '+esc(u.until?t('до {0}',fd(u.until)):t('навсегда'))+(u.reason?' · '+esc(u.reason):''):'')+' · 🪙'+u.coins+(u.city?' · '+esc(u.city):'')+(u.email?'<br>'+esc(u.email):'')+'</span><span class="b">'+
+    (u.role==='admin'?'':'<button class="sm ghost" data-a="ban" data-v="'+(u.banned?0:1)+'" data-id="'+u.id+'">'+esc(t(u.banned?'Разблок.':'Блок'))+'</button>')+
+    (adm&&u.role!=='admin'?'<button class="sm ghost" data-a="role" data-v="'+(u.role==='moderator'?'user':'moderator')+'" data-id="'+u.id+'">'+esc(t(u.role==='moderator'?'Снять модератора':'Сделать модератором'))+'</button><button class="sm ghost" data-a="coins" data-id="'+u.id+'">'+esc(t('Монеты'))+'</button>':'')+'</span></div>').join(''):'<p class="note">'+esc(t('Никого не найдено'))+'</p>'))}
+async function tReps(){const rs=await api('mod/reports');
+  body(rs.length?rs.map(r=>'<div class="u"><span><b>'+esc(r.target||'?')+'</b> ← '+esc(r.author||'?')+' · '+fd(r.created)+'<br>'+esc(r.text)+'</span><span class="b"><button class="sm ghost" data-a="ban" data-v="1" data-id="'+r.target_id+'">'+esc(t('Блок'))+'</button><button class="sm" data-a="done" data-id="'+r.id+'">'+esc(t('Готово'))+'</button></span></div>').join(''):'<p class="note">'+esc(t('Открытых жалоб нет'))+'</p>')}
+async function tRooms(){const rs=await api('mod/rooms');
+  body(rs.length?rs.map(r=>'<div style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b>'+esc(r.pub?t('Комната')+' '+r.code.slice(1):t('Приватная · {0}',r.code))+'</b><button class="sm ghost" data-a="close" data-c="'+esc(r.code)+'">'+esc(t('Закрыть'))+'</button></div>'+
+    (r.players.length?r.players.map(p=>'<div class="u"><span>#'+p.id+' '+esc(p.name)+' · '+esc(t(p.role==='user'?'игрок':p.role==='moderator'?'модератор':'админ'))+'</span><button class="sm ghost" data-a="kick" data-id="'+p.id+'">'+esc(t('Выгнать'))+'</button></div>').join(''):'<p class="note">'+esc(t('Пусто'))+'</p>')+'</div>').join(''):'<p class="note">'+esc(t('Сейчас в комнатах никого нет'))+'</p>')}
+async function tLog(){const l=await api('admin/log');
+  body(l.length?l.map(x=>'<div class="u"><span><b>'+esc(x.actor||'?')+'</b> · '+esc(t(ACT[x.action]||x.action))+(x.target?' → '+esc(x.target):'')+(x.info?' ('+esc(x.info)+')':'')+'</span><span class="note">'+fd(x.created)+'</span></div>').join(''):'<p class="note">'+esc(t('Журнал пуст'))+'</p>')}
+async function tPay(){const ps=await api('admin/payments');
+  body('<p class="note">'+esc(t('Подтвердите платёж только после того, как увидели перевод в приложении M10 (сумма и код в комментарии).'))+'</p>'+(ps.length?ps.map(p=>'<div class="u"><span>#'+p.id+' <b>'+esc(p.user||'?')+'</b> · '+esc(t('{0} 🪙 за {1} ₼',p.coins,p.azn))+'<br><span class="note">'+fd(p.created)+' · '+esc(t(stLabel[p.status]||p.status))+'</span></span><span class="b">'+(p.status==='pending'&&!p.auto?'<button class="sm" data-a="payok" data-id="'+p.id+'">'+esc(t('Подтвердить'))+'</button><button class="sm ghost" data-a="payno" data-id="'+p.id+'">'+esc(t('Отклонить'))+'</button>':'')+'</span></div>').join(''):'<p class="note">'+esc(t('Нет платежей, ожидающих подтверждения'))+'</p>'))}
+function tAnn(){body('<b>'+esc(t('Объявление всем, кто сейчас на сайте'))+'</b><textarea id="ann-t" rows="3" maxlength="200" style="margin:10px 0"></textarea><button data-a="ann" style="width:100%">'+esc(t('Отправить'))+'</button>')}
+$('v-admin').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t){atab=b.dataset.t;return loadAdmin()}
+  if(b.id==='uqb'){uqv=$('uq').value.trim();return loadAdmin()}
+  const a=b.dataset.a;if(!a)return;const id=+b.dataset.id;
+  try{
+    if(a==='ban'){const v=b.dataset.v==='1',mod=me.role!=='admin';let reason='',minutes=0;
+      if(v){const x=prompt(t('Срок блокировки: например 5м, 12ч, 3д, 30д.')+t(mod?'\nМинимум 5 минут, максимум 30 дней.':'\nОт 5 минут. Оставьте пустым — заблокировать навсегда.'));if(x===null)return;
+        minutes=parseTerm(x);if(minutes===null||(mod&&!minutes)){toast(t('Не понял срок. Пример: 5м, 12ч или 3д'));return}
+        reason=prompt(t('Причина блокировки (её увидит пользователь)'))||''}
+      await api('mod/ban',{id,banned:v,reason,minutes})}
+    if(a==='role')await api('admin/role',{id,role:b.dataset.v});
+    if(a==='coins'){const n=parseInt(prompt(t('Сколько монет начислить? Можно отрицательное число.'),'100'));if(!n)return;await api('admin/coins',{id,amount:n})}
+    if(a==='done')await api('mod/done',{id});
+    if(a==='payok'){if(!confirm(t('Подтвердить платёж и зачислить монеты?')))return;await api('admin/payments/decide',{id,ok:true})}
+    if(a==='payno')await api('admin/payments/decide',{id,ok:false});
+    if(a==='kick')await api('mod/kick',{id});
+    if(a==='close'){if(!confirm(t('Закрыть комнату и выгнать всех игроков?')))return;await api('mod/close-room',{code:b.dataset.c})}
+    if(a==='ann'){const x=$('ann-t').value.trim();if(!x)return;await api('admin/announce',{text:x});$('ann-t').value='';toast(t('Отправлено всем'))}
+  }catch(x){toast(x.message)}
+  loadAdmin()};
+apply();authMode(false);boot();
+</script>
+</body>
+</html>
