@@ -1,17 +1,21 @@
+
 {
   "name": "mm-online-game",
   "version": "1.0.0",
   "description": "MM — онлайн бутылочка (18+)",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
+  "scripts": {
+    "start": "node server.js"
+  },
   "engines": {
-  "node": "22.x"
-  }
+    "node": "22.x"
+  },
   "dependencies": {
     "bcryptjs": "^2.4.3",
-    "better-sqlite3": "^11.0.0",
+    "better-sqlite3": "^11.10.0",
     "express": "^4.19.2",
     "nodemailer": "^6.9.14",
     "ws": "^8.17.0"
   }
 }
+
