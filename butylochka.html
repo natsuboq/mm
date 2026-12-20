@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Бутылочка</title>
+<meta name="claude:search" content="Игра «Бутылочка»: нажмите на бутылку, она крутится и указывает на одного из 12 игроков за круглым столом. Пять шагов, поцелуи и знакомства. Похожа на мобильные игры вроде «Целуй и знакомься». Тёмный деревянный стол, зелёный стартовый экран.">
+<style>
+:root{--g1:#86b350;--g2:#5f8f3e;--wood:#6b4116;--wood2:#4a2b0e;--tx:#fff;--btn:#2b86f0;--accent:#ffb020}
+:root:not([data-theme="light"]){color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:var(--wood2);overflow:hidden}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;padding:16px;text-align:center}
+.scr.on{display:flex}
+#start{background:radial-gradient(circle,var(--g1),var(--g2));justify-content:center;gap:18px}
+h1{font-size:48px;line-height:1;margin:0;color:var(--accent);text-shadow:0 3px 0 #b3590a,0 6px 10px rgba(0,0,0,.35);font-weight:900;font-style:italic}
+h1 small{display:block;font-size:24px;color:#ffd27a}
+.b{border:0;border-radius:40px;padding:16px 40px;font-size:22px;color:#fff;background:var(--btn);cursor:pointer;box-shadow:0 4px 0 #1b5db3}
+.b.alt{background:#e8567a;box-shadow:0 4px 0 #a82e4f}
+.b.ghost{background:transparent;box-shadow:none;font-size:18px;text-decoration:underline;padding:8px}
+#game{background:radial-gradient(circle at 50% 45%,#7d4f1d,var(--wood2));justify-content:flex-start}
+#step{font-size:22px;margin:10px 0 4px}
+#msg{min-height:84px;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:0 8px}
+#table{position:relative;width:min(94vw,440px);aspect-ratio:1;margin-top:6px}
+.p{position:absolute;width:19%;transform:translate(-50%,-50%);font-size:12px;opacity:.75;transition:.3s}
+.p .av{width:100%;aspect-ratio:1;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:clamp(22px,8vw,36px);box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.p.hit{opacity:1;transform:translate(-50%,-50%) scale(1.25);z-index:3}
+.p.hit .av{outline:3px solid var(--accent)}
+.p.me{opacity:1}
+#bottle{position:absolute;left:50%;top:50%;width:14%;height:36%;margin:-18% 0 0 -7%;cursor:pointer;transform-origin:50% 50%;transition:transform 3.2s cubic-bezier(.15,.7,.15,1);background:none;border:0;padding:0}
+#bottle svg{width:100%;height:100%;display:block;filter:drop-shadow(2px 4px 4px rgba(0,0,0,.5))}
+.row{display:flex;gap:12px}
+.big{font-size:80px}
+</style>
+</head>
+<body>
+<div id="start" class="scr on">
+  <h1>Бутылочка<small>целуй и знакомься</small></h1>
+  <p style="max-width:280px">Крути бутылочку, целуйся и знакомься с новыми людьми!</p>
+  <button class="b" id="go">Я новый игрок</button>
+</div>
+<div id="game" class="scr">
+  <div id="step">Шаг 1 из 5</div>
+  <div id="msg"></div>
+  <div id="table">
+    <button id="bottle" aria-label="Бутылочка"><svg viewBox="0 0 40 100"><path d="M15 2h10v6h-2v14c0 6 8 8 8 22v48c0 4-3 6-6 6H15c-3 0-6-2-6-6V44c0-14 8-16 8-22V8h-2z" fill="#6fbf2a"/><path d="M13 40v50" stroke="#c4f08a" stroke-width="4" stroke-linecap="round" opacity=".7"/></svg></button>
+  </div>
+</div>
+<div id="end" class="scr" style="background:linear-gradient(var(--g1),var(--g2));justify-content:center;gap:16px">
+  <div class="big">💞</div>
+  <h2 id="res" style="margin:0"></h2>
+  <button class="b" id="again">Играть снова</button>
+</div>
+<script>
+const names=["Игрок","Иван","Тимур","Миша","Анастасия","Сергей","Екатерина","Лиза","Маргарита","Лёня","Наталия","Григорий"];
+const emo=["🧔","👦","🧑","🕺","👩","👨","👱‍♀️","👧","💃","🤓","👵","💼"];
+const cols=["#4a90e2","#8e6f4e","#6a7a8c","#3b3b45","#c7788a","#52606d","#b89b72","#5b4a6e","#d4a373","#6c8ea4","#a05a6a","#445"];
+const $=id=>document.getElementById(id);
+const N=12,STEPS=5;
+let step=1,rot=0,busy=false,kisses=[];
+function show(id){document.querySelectorAll(".scr").forEach(s=>s.classList.remove("on"));$(id).classList.add("on")}
+function build(){
+  document.querySelectorAll(".p").forEach(e=>e.remove());
+  for(let i=0;i<N;i++){
+    const a=i*2*Math.PI/N,d=document.createElement("div");
+    d.className="p"+(i==0?" me":"");d.id="p"+i;
+    d.style.left=(50+39*Math.sin(a))+"%";d.style.top=(50-39*Math.cos(a))+"%";
+    d.innerHTML=`<div class="av" style="background:${cols[i]}">${emo[i]}</div>${names[i]}`;
+    $("table").appendChild(d);
+  }
+}
+function prompt1(){
+  $("step").textContent=`Шаг ${step} из ${STEPS}`;
+  $("msg").innerHTML="Твой ход!<br>Кликни на бутылочку!";
+  document.querySelectorAll(".p").forEach(e=>e.classList.remove("hit"));
+  busy=false;
+}
+function start(){step=1;kisses=[];rot=0;$("bottle").style.transition="none";$("bottle").style.transform="rotate(0deg)";build();show("game");prompt1();setTimeout(()=>$("bottle").style.transition="",50)}
+$("go").onclick=start;
+$("again").onclick=start;
+$("bottle").onclick=()=>{
+  if(busy)return;busy=true;
+  document.querySelectorAll(".p").forEach(e=>e.classList.remove("hit"));
+  $("msg").textContent="Бутылочка крутится…";
+  const t=1+Math.floor(Math.random()*(N-1));
+  const cur=((rot%360)+360)%360,target=t*30;
+  rot+=360*4+((target-cur)+360)%360;
+  $("bottle").style.transform=`rotate(${rot}deg)`;
+  setTimeout(()=>{
+    $("p"+t).classList.add("hit");
+    $("msg").innerHTML=`Выпал(а): <b>${names[t]}</b> ${emo[t]}`;
+    const row=document.createElement("div");row.className="row";
+    const k=document.createElement("button");k.className="b alt";k.style.padding="10px 22px";k.style.fontSize="18px";k.textContent="Поцеловать 💋";
+    const s=document.createElement("button");s.className="b ghost";s.textContent="Пропустить";
+    const next=kiss=>{if(kiss)kisses.push(names[t]);if(step>=STEPS)finish();else{step++;prompt1()}};
+    k.onclick=()=>next(true);s.onclick=()=>next(false);
+    row.append(k,s);$("msg").appendChild(row);
+  },3300);
+};
+function finish(){
+  $("res").innerHTML=kisses.length?`Ты поцеловал(а): ${kisses.join(", ")}`:"Ты никого не поцеловал(а)… в этот раз!";
+  show("end");
+}
+</script>
+</body>
+</html>

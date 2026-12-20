@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Бутылочка</title>
+<meta name="claude:search" content="Игра «Бутылочка» на трёх языках: регистрация, 30 комнат, круглые аватары, выбор фона и бутылки, подарки, личные сообщения, чат, жетоны и бонусы, анкета, звуки и админ-панель. Похожа на «Целуй и знакомься». Все данные хранятся локально в браузере.">
+<style>
+:root{--bg:#4a2b0e;--card:#2d1a08;--tx:#fff;--ac:#ffb020;--bl:#2b86f0;--pk:#e8567a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root:not([data-theme="light"]){color-scheme:dark}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100%;font:15px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+#app{max-width:480px;margin:0 auto;padding:10px}
+.g{background:radial-gradient(circle,#86b350,#5f8f3e);min-height:100vh}
+h1{font-size:40px;margin:30px 0 4px;color:var(--ac);text-align:center;font-style:italic;text-shadow:0 3px #b3590a}
+.card{background:#0003;border-radius:14px;padding:12px;margin:8px 0}
+input,select,textarea{width:100%;padding:11px;margin:5px 0;border-radius:10px;border:0;font:inherit;background:#fff;color:#222}
+button{font:inherit;color:#fff;background:var(--bl);border:0;border-radius:20px;padding:9px 16px;cursor:pointer;margin:2px}
+button.p{background:var(--pk)}button.s{background:#555;padding:5px 10px;font-size:13px}button.x{background:#c0392b}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.flag{width:auto;min-width:72px;height:40px;border-radius:8px;font-size:16px;font-weight:700;padding:0 10px;background:#fff3}
+.eye{position:absolute;right:8px;top:8px;background:none;color:#333;padding:4px}
+.adm{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:28px;height:28px;padding:0;font-size:13px;background:#0004;border-radius:6px}
+.tbl{position:relative;width:min(94vw,460px);aspect-ratio:1;margin:6px auto}
+.seat{position:absolute;width:19%;transform:translate(-50%,-50%);text-align:center;font-size:11px}
+.av{width:100%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(20px,7vw,32px);box-shadow:0 3px 8px #0008;position:relative}
+.seat.hit .av{outline:3px solid var(--ac);transform:scale(1.2)}
+.dot{position:absolute;left:2px;bottom:2px;width:11px;height:11px;border-radius:50%;border:2px solid #fff}
+.gb{position:absolute;right:-6px;top:-6px;font-size:20px}
+#bt{position:absolute;left:50%;top:50%;width:13%;height:34%;margin:-17% 0 0 -6.5%;background:none;padding:0;border-radius:0;transition:transform 3.2s cubic-bezier(.15,.7,.15,1)}
+#bt svg{width:100%;height:100%}
+#log{height:120px;overflow:auto;background:#0004;border-radius:10px;padding:6px;font-size:13px}
+.rooms{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.rooms button{padding:10px 0;border-radius:10px;font-size:13px}
+.mod{position:fixed;inset:0;background:#000b;z-index:9;overflow:auto;padding:14px}.mod>div{max-width:460px;margin:auto;background:var(--card);border-radius:14px;padding:14px}
+.gg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-height:50vh;overflow:auto}.gg button{background:#fff2;border-radius:10px;padding:4px;font-size:24px}.gg small{display:block;font-size:11px}
+.ban{background:var(--pk);padding:6px;border-radius:8px;text-align:center}
+.ph{width:64px;height:64px;border-radius:50%;object-fit:cover}
+table{width:100%;font-size:12px}td{padding:3px;border-bottom:1px solid #fff2}
+</style></head><body>
+<div id="app"></div><div id="m"></div>
+<script>
+const T={
+ title:["Целуй и знакомься","Kiss & Meet","Besa y conoce"],nick:["Ник","Nickname","Apodo"],pass:["Пароль","Password","Contraseña"],
+ gender:["Пол","Gender","Género"],m:["Мужской","Male","Hombre"],f:["Женский","Female","Mujer"],
+ login:["Войти","Sign in","Entrar"],reg:["Я новый игрок","I'm a new player","Soy nuevo"],have:["У меня есть аккаунт","I have an account","Ya tengo cuenta"],
+ rooms:["Комнаты","Rooms","Salas"],auto:["Авто-комната","Auto room","Sala automática"],room:["Комната","Room","Sala"],
+ step:["Шаг","Step","Paso"],of:["из","of","de"],turn:["Твой ход! Кликни на бутылочку!","Your turn! Tap the bottle!","¡Tu turno! ¡Toca la botella!"],
+ spin:["Крутится…","Spinning…","Girando…"],kiss:["Поцеловать 💋","Kiss 💋","Besar 💋"],skip:["Отказать","Refuse","Rechazar"],
+ gift:["Подарок 🎁","Gift 🎁","Regalo 🎁"],pm:["Личное 🔒","Private 🔒","Privado 🔒"],send:["Отправить","Send","Enviar"],
+ tok:["Жетоны","Tokens","Fichas"],bon:["Бонусы","Bonuses","Bonos"],shop:["Купить жетоны","Buy tokens","Comprar fichas"],
+ prof:["Анкета","Profile","Perfil"],name:["Имя","Name","Nombre"],bd:["Дата рождения","Birth date","Nacimiento"],city:["Город","City","Ciudad"],
+ save:["Сохранить","Save","Guardar"],photo:["Добавить фото","Add photo","Añadir foto"],close:["Закрыть","Close","Cerrar"],
+ exch:["10 бонусов → 1 жетон","10 bonuses → 1 token","10 bonos → 1 ficha"],req:["Заявка отправлена, ждите одобрения админа","Request sent, wait for admin approval","Solicitud enviada, espera al admin"],
+ nomoney:["Не хватает жетонов","Not enough tokens","Faltan fichas"],lim:["С этого устройства уже 3 регистрации","3 registrations per device reached","Ya hay 3 registros en este dispositivo"],
+ bad:["Неверный ник или пароль","Wrong nickname or password","Datos incorrectos"],taken:["Ник занят или пароль короче 4 знаков","Nickname taken or password under 4 chars","Apodo ocupado o contraseña corta"],
+ banned:["Вы заблокированы","You are banned","Estás bloqueado"],chat:["Сообщение…","Message…","Mensaje…"],
+ joined:["зашёл(а)","joined","entró"],left:["вышел(а)","left","salió"],gave:["подарил(а)","gave","regaló"],
+ tasks:[["Расскажи свой лучший анекдот","Tell your best joke","Cuenta tu mejor chiste"],["Сделай комплимент","Give a compliment","Haz un cumplido"],["Спой строчку песни","Sing a line","Canta una línea"],["Назови любимый фильм","Name your favorite movie","Di tu película favorita"],["Расскажи о своём хобби","Tell about your hobby","Habla de tu afición"]],
+ back:["Выйти","Exit","Salir"],blk:["Сообщение заблокировано фильтром","Message blocked by filter","Mensaje bloqueado por el filtro"]};
+const AZ={title:"Öp və tanış ol",nick:"Ləqəb",pass:"Parol",gender:"Cins",m:"Kişi",f:"Qadın",login:"Daxil ol",reg:"Mən yeni oyunçuyam",have:"Hesabım var",rooms:"Otaqlar",auto:"Avtomatik otaq",room:"Otaq",step:"Addım",of:"/",turn:"Sənin növbən! Butulkaya toxun!",spin:"Fırlanır…",kiss:"Öp 💋",skip:"İmtina et",gift:"Hədiyyə 🎁",pm:"Şəxsi 🔒",send:"Göndər",tok:"Jetonlar",bon:"Bonuslar",shop:"Jeton al",prof:"Anket",name:"Ad",bd:"Doğum tarixi",city:"Şəhər",save:"Yadda saxla",photo:"Foto əlavə et",close:"Bağla",exch:"10 bonus → 1 jeton",req:"Sorğu göndərildi, admin təsdiqini gözləyin",nomoney:"Jeton çatmır",lim:"Bu cihazdan artıq 3 qeydiyyat var",bad:"Ləqəb və ya parol yanlışdır",taken:"Ləqəb məşğuldur və ya parol 4 simvoldan qısadır",banned:"Siz bloklanmısınız",chat:"Mesaj…",joined:"daxil oldu",left:"çıxdı",gave:"hədiyyə etdi",back:"Çıx",blk:"Mesaj filtr tərəfindən bloklandı"};
+for(const k in AZ)T[k][2]=AZ[k];
+["Ən yaxşı lətifəni danış","Kompliment de","Mahnıdan bir misra oxu","Sevimli filminin adını de","Hobbin haqqında danış"].forEach((x,i)=>T.tasks[i][2]=x);
+let lang=0;const t=k=>T[k][lang];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const E=Array.from("🌹💐🌸🌷🌻🌼🍫🍬🍭🍰🎂🍩🍪🍦🍓🍒🍑🍉🍇🍎🧸🎁🎈🎉🎊🎀💍💎👑💌💘💝💖💗💓💞💕🍷🍸🍹🍺🥂🍾🍕🍔🍟🌭🍿🎵🎶🎤🎧🎸🎹🎺🎻🎮🎯🎲🚗🚕🚀🛵⚽🏀🏈🎾🏆🥇🌟⭐🔥💫🌈🌙🍀🌴🐶🐱🐰🐼🦁🐯🦊🐻🐸🐧🐬🦋🐝🦄🐢🐠🎩👒👓📱💻📷🔮");
+let db;try{db=JSON.parse(localStorage.getItem("bt2"))}catch(e){}
+db=db||{users:[],gifts:E.slice(0,100).map((e,i)=>({e,p:1+i%15})),price:50,reqs:[],dev:{},bc:null};
+const save=()=>{try{localStorage.setItem("bt2",JSON.stringify(db))}catch(e){}};
+let did;try{did=localStorage.getItem("did2")||("d"+Math.random().toString(36).slice(2));localStorage.setItem("did2",did)}catch(e){did="d0"}
+const bad=s=>(db.words||[]).some(w=>s.toLowerCase().includes(w));
+const hash=s=>{let h=5381;for(const c of s)h=(h*33^c.charCodeAt(0))>>>0;return h};
+const ua=navigator.userAgent,devName=(ua.match(/;\s([^;)]+?)\sBuild/)||ua.match(/\(([^)]+)\)/)||[0,"?"])[1],region=(Intl.DateTimeFormat().resolvedOptions().timeZone||"?");
+const $=id=>document.getElementById(id),app=$("app");
+let me=null,mode="reg",sound=true,bgI=0,btI=0,room=0,seats=[],step=1,tgt=-1,rot=0,busy=false,timer=null,seenBc=0;
+const BG=["radial-gradient(#7d4f1d,#4a2b0e)","radial-gradient(#2c5aa0,#101c3a)","radial-gradient(#8a2f5e,#2a0c20)","radial-gradient(#2f7a4f,#0c2a1a)"];
+const BT=[["#6fbf2a","#c4f08a"],["#7a3b12","#d9a066"],["#e8e8f0","#fff"],["#2a6fd0","#9cc3ff"]];
+const COL=["#4a90e2","#c7788a","#52606d","#b89b72","#5b4a6e","#d4a373","#6c8ea4","#a05a6a","#3b3b45","#8e6f4e","#445"];
+const BOTS=[["Иван","👦"],["Тимур","🧑"],["Миша","🕺"],["Анастасия","👩"],["Сергей","👨"],["Екатерина","👱‍♀️"],["Лиза","👧"],["Маргарита","💃"],["Лёня","🤓"],["Наталия","👵"],["Григорий","💼"]];
+let ctx;function snd(k){if(!sound)return;try{ctx=ctx||new AudioContext();const n=(f,d,w,s=0,f2)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=w;o.frequency.setValueAtTime(f,ctx.currentTime+s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,ctx.currentTime+s+d);g.gain.setValueAtTime(.2,ctx.currentTime+s);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+s+d);o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+s);o.stop(ctx.currentTime+s+d)};
+ if(k=="spin")for(let i=0;i<22;i++)n(300+i*5,.04,"square",i*i*.007+i*.03);
+ if(k=="kiss"){n(700,.12,"sine",0,1500);n(900,.15,"sine",.15,1800)}
+ if(k=="skip")n(180,.3,"sawtooth");if(k=="gift")n(800,.1,"triangle",0,1200)}catch(e){}}
+function flagBtn(){return `<button class="flag" onclick="lang=(lang+1)%3;go()">${["🇷🇺 RU","🇬🇧 EN","🇦🇿 AZ"][lang]}</button>`}
+function go(){clearInterval(timer);me?(db.users.find(u=>u.id==me.id)?lobby():auth()):auth()}
+function auth(adm){app.className="g";document.body.style.background="#5f8f3e";
+ app.innerHTML=`<div class="row sp">${flagBtn()}</div><h1>${t("title")}</h1>
+ <div class="card"><input id="n" placeholder="${t("nick")}" value="${adm?"Админ":""}" autocomplete="off">
+ <div style="position:relative"><input id="pw" type="password" placeholder="${t("pass")}" value="${adm?"admin 1988":""}"><button class="eye" onclick="pw.type=pw.type=='password'?'text':'password'">👁</button></div>
+ ${mode=="reg"&&!adm?`<select id="gd"><option value="m">${t("m")}</option><option value="f">${t("f")}</option></select>`:""}
+ <div id="er" style="color:#ffd27a"></div>
+ <button class="p" style="width:100%;padding:14px" onclick="doAuth(${adm?1:0})">${mode=="reg"&&!adm?t("reg"):t("login")}</button>
+ <button class="s" style="background:none;width:100%" onclick="mode=mode=='reg'?'login':'reg';auth()">${mode=="reg"?t("have"):t("reg")}</button></div>
+ <button class="adm" title="admin" onclick="auth(1)">⚙</button>`}
+function doAuth(adm){const n=$("n").value.trim(),p=$("pw").value,er=m=>$("er").textContent=m;
+ if(adm){if(n=="Админ"&&p=="admin 1988")return admin();return er(t("bad"))}
+ if(mode=="reg"){if(!n||p.length<4||db.users.some(u=>u.nick.toLowerCase()==n.toLowerCase()))return er(t("taken"));
+  if((db.dev[did]||0)>=3)return er(t("lim"));
+  db.dev[did]=(db.dev[did]||0)+1;me={id:Date.now(),nick:n,ph:hash(p),g:$("gd").value,tok:10,bon:0,role:"user",ban:0,pr:{name:"",bd:"",city:"",ph:[]},dev:devName,reg:region,seen:Date.now()};db.users.push(me);save();return lobby()}
+ const u=db.users.find(u=>u.nick.toLowerCase()==n.toLowerCase()&&u.ph==hash(p));if(!u)return er(t("bad"));
+ if(u.ban==-1||u.ban>Date.now())return er(t("banned"));me=u;lobby()}
+function lobby(){app.className="";document.body.style.background="var(--bg)";
+ const cnt=i=>(i*7+3)%12;
+ app.innerHTML=`<div class="row sp">${flagBtn()}<b>${esc(me.nick)}</b><span>🪙${me.tok} ⭐${me.bon}</span></div>
+ <div class="card"><button class="p" style="width:100%" onclick="enter(auto())">${t("auto")}</button></div>
+ <h3>${t("rooms")}</h3><div class="rooms">${Array.from({length:30},(_,i)=>`<button onclick="enter(${i+1})">${i+1}<br><small>👥${cnt(i)}</small></button>`).join("")}</div>
+ <div class="row"><button class="s" onclick="profile()">👤 ${t("prof")}</button><button class="s" onclick="shop()">🪙 ${t("shop")}</button><button class="s x" onclick="me=null;auth()">${t("back")}</button></div>`}
+const auto=()=>1+Math.floor(Math.random()*30);
+function enter(r){room=r;step=1;busy=false;
+ const bots=BOTS.slice().sort(()=>Math.random()-.5);
+ seats=[{n:me.nick,e:me.g=="f"?"👩":"🧔",c:"#2b86f0",on:1,me:1},...bots.map((b,i)=>({n:b[0],e:b[1],c:COL[i],on:Math.random()>.2,g:""}))];
+ app.className="";document.body.style.background=BG[bgI];
+ app.innerHTML=`<div class="row sp"><button class="s" onclick="lobby()">←</button><b>${t("room")} ${r}</b><span id="wl">🪙${me.tok} ⭐${me.bon}</span></div>
+ <div class="row"><button class="s" onclick="sound=!sound;this.textContent=sound?'🔊':'🔇'">🔊</button><button class="s" onclick="bgI=(bgI+1)%4;document.body.style.background=BG[bgI]">🎨</button><button class="s" onclick="btI=(btI+1)%4;drawB()">🍾</button><button class="s" onclick="profile()">👤</button><button class="s" onclick="shop()">🪙</button></div>
+ <div id="bc"></div><div style="text-align:center;font-size:18px;margin-top:6px" id="st"></div><div id="msg" style="text-align:center;min-height:90px;font-size:17px"></div>
+ <div class="tbl" id="tb"><button id="bt" onclick="spin()"></button></div>
+ <div id="log"></div><div class="row"><input id="ci" placeholder="${t("chat")}" style="flex:1"><button onclick="say()">➤</button></div>`;
+ drawS();drawB();prompt1();log(`${me.nick} ${t("joined")}`);
+ timer=setInterval(()=>{const b=seats[1+Math.floor(Math.random()*11)];b.on=!b.on;drawS();log(`${b.n} ${b.on?t("joined"):t("left")}`);
+  try{const d=JSON.parse(localStorage.getItem("bt2"));if(d&&d.bc&&d.bc.t>seenBc){seenBc=d.bc.t;$("bc").innerHTML=`<div class="ban">📢 ${esc(d.bc.x)}</div>`;log("📢 "+d.bc.x)}}catch(e){}},9000)}
+function drawS(){document.querySelectorAll(".seat").forEach(e=>e.remove());
+ seats.forEach((s,i)=>{const a=i*Math.PI/6,d=document.createElement("div");d.className="seat"+(i==tgt?" hit":"");d.id="s"+i;
+  d.style.left=50+39*Math.sin(a)+"%";d.style.top=50-39*Math.cos(a)+"%";
+  d.innerHTML=`<div class="av" style="background:${s.c}">${s.e}<span class="dot" style="background:${s.on?"#3c3":"#888"}"></span>${s.g?`<span class="gb">${s.g}</span>`:""}</div>${esc(s.n)}`;$("tb").appendChild(d)})}
+function drawB(){const c=BT[btI];$("bt").innerHTML=`<svg viewBox="0 0 40 100"><path d="M15 2h10v6h-2v14c0 6 8 8 8 22v48c0 4-3 6-6 6H15c-3 0-6-2-6-6V44c0-14 8-16 8-22V8h-2z" fill="${c[0]}"/><path d="M13 40v50" stroke="${c[1]}" stroke-width="4" stroke-linecap="round" opacity=".7"/></svg>`}
+function prompt1(){$("st").textContent=`${t("step")} ${step} ${t("of")} 5`;$("msg").textContent=t("turn");tgt=-1;drawS();busy=false;$("wl").textContent=`🪙${me.tok} ⭐${me.bon}`;save()}
+function log(x){const l=$("log");if(!l)return;l.innerHTML+=`<div>${esc(x)}</div>`;l.scrollTop=l.scrollHeight}
+function say(){const v=$("ci").value.trim();if(!v)return;if(bad(v))return log("🚫 "+t("blk"));log(`${me.role=="mod"?"🛡":""}${me.nick}: ${v}`);$("ci").value=""}
+function spin(){if(busy)return;busy=true;tgt=-1;drawS();$("msg").textContent=t("spin");snd("spin");
+ const k=1+Math.floor(Math.random()*11),cur=((rot%360)+360)%360;rot+=1440+((k*30-cur)+360)%360;$("bt").style.transform=`rotate(${rot}deg)`;
+ setTimeout(()=>{tgt=k;drawS();const s=seats[k],tk=T.tasks[Math.floor(Math.random()*5)][lang];
+  $("msg").innerHTML=`<b>${esc(s.n)}</b> ${s.e}<br><small>📝 ${tk}</small><div><button class="p" onclick="act(1)">${t("kiss")}</button><button class="s" onclick="act(0)">${t("skip")}</button><button class="s" onclick="giftM()">${t("gift")}</button><button class="s" onclick="pmM()">${t("pm")}</button></div>`},3300)}
+function act(k){const s=seats[tgt];if(k){snd("kiss");me.bon++;log(`${me.nick} 💋 ${s.n}`)}else{snd("skip");log(`${me.nick} ✖ ${s.n}`)}
+ step=step>=5?1:step+1;prompt1()}
+function modal(h){$("m").innerHTML=`<div class="mod"><div>${h}<button style="width:100%" onclick="$('m').innerHTML=''">${t("close")}</button></div></div>`}
+function giftM(){modal(`<div class="gg">${db.gifts.map((g,i)=>`<button onclick="buyG(${i})">${g.e}<small>🪙${g.p}</small></button>`).join("")}</div>`)}
+function buyG(i){const g=db.gifts[i];if(me.tok<g.p)return alert(t("nomoney"));me.tok-=g.p;snd("gift");seats[tgt].g=g.e;log(`${me.nick} ${t("gave")} ${seats[tgt].n}: ${g.e}`);$("m").innerHTML="";prompt1()}
+function pmM(){modal(`<input id="pi" placeholder="${t("chat")}"><button class="p" onclick="pmS()">${t("send")}</button>`)}
+function pmS(){const v=$("pi").value.trim();if(v&&bad(v))log("🚫 "+t("blk"));else if(v){log(`🔒 → ${seats[tgt].n}: ${v}`);setTimeout(()=>log(`🔒 ${seats[tgt]?.n||""}: 😊`),1500)}$("m").innerHTML=""}
+function profile(){const p=me.pr;modal(`<h3>${t("prof")}</h3><input id="pn" placeholder="${t("name")}" value="${esc(p.name)}"><input id="pb" type="date" value="${p.bd}"><input id="pc" placeholder="${t("city")}" value="${esc(p.city)}">
+ <div class="row">${p.ph.map((x,i)=>`<span><img class="ph" src="${x}"><button class="s x" onclick="delPh(${i})">✕</button></span>`).join("")}</div>
+ <input type="file" accept="image/*" onchange="addPh(this)"><button class="p" onclick="me.pr.name=pn.value;me.pr.bd=pb.value;me.pr.city=pc.value;save();$('m').innerHTML=''">${t("save")}</button>`)}
+function addPh(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=160;c.getContext("2d").drawImage(im,0,0,160,160);me.pr.ph.push(c.toDataURL("image/jpeg",.7));save();profile()};im.src=r.result};r.readAsDataURL(f)}
+function delPh(i){me.pr.ph.splice(i,1);save();profile()}
+function shop(){modal(`<h3>🪙 ${t("shop")}</h3><p>1 🪙 = ${db.price} ₽</p><input id="q" type="number" min="1" value="10"><button class="p" onclick="db.reqs.push({u:me.id,n:me.nick,q:+q.value||1,t:Date.now()});save();alert(t('req'))">${t("shop")}</button>
+ <button onclick="if(me.bon>=10){me.bon-=10;me.tok++;save();shop()}">${t("exch")}</button><p>🪙${me.tok} ⭐${me.bon}</p>`)}
+function admin(){app.className="";document.body.style.background="#222";
+ const U=db.users;app.innerHTML=`<div class="row sp"><h2>⚙ Админ</h2><button class="s x" onclick="auth()">Выход</button></div>
+ <div class="card"><b>Онлайн / комнаты</b><br>Игроков: ${U.length} (в сети: ${U.filter(u=>Date.now()-u.seen<6e5).length})<br><small>${Array.from({length:30},(_,i)=>`К${i+1}: ${(i*7+3)%12}`).join(" · ")}</small></div>
+ <div class="card"><b>Рассылка / событие</b><input id="bx" placeholder="Текст"><button class="p" onclick="db.bc={x:bx.value,t:Date.now()};save();alert('OK')">📢 Отправить всем</button></div>
+ <div class="card"><b>Пользователи</b><table>${U.map(u=>`<tr><td>${esc(u.nick)} ${u.role=="mod"?"🛡":""}<br><small>${esc(u.dev)} · ${esc(u.reg)}<br>🪙${u.tok} ${u.ban==-1?"⛔навсегда":u.ban>Date.now()?"⛔1 мин":""}</small></td><td><button class="s" onclick="uA(${u.id},'mod')">🛡</button><button class="s" onclick="uA(${u.id},'b1')">1м</button><button class="s" onclick="uA(${u.id},'bf')">∞</button><button class="s" onclick="uA(${u.id},'ub')">✓</button><button class="s x" onclick="uA(${u.id},'del')">🗑</button><button class="s" onclick="uA(${u.id},'rp')">🔑</button></td></tr>`).join("")||"<tr><td>—</td></tr>"}</table><small>IP недоступен без сервера. Пароли не хранятся в открытом виде — 🔑 сбрасывает пароль.</small></div>
+ <div class="card"><b>Заявки на жетоны</b>${db.reqs.map((r,i)=>`<div>${esc(r.n)}: ${r.q}🪙 = ${r.q*db.price}₽ <button class="s" onclick="ap(${i},1)">✓</button><button class="s x" onclick="ap(${i},0)">✕</button></div>`).join("")||" —"}</div>
+ <div class="card"><b>🚫 Фильтр слов (${(db.words||[]).length})</b><div class="row"><input id="wi" placeholder="слово" style="flex:1"><button onclick="db.words=db.words||[];const w=wi.value.trim().toLowerCase();if(w&&!db.words.includes(w)){db.words.push(w);save();admin()}">+</button></div><div class="row">${(db.words||[]).map((w,i)=>`<button class="s x" onclick="db.words.splice(${i},1);save();admin()">${esc(w)} ✕</button>`).join("")}</div></div>
+ <div class="card"><b>Цена жетона (₽)</b><input id="pr" type="number" value="${db.price}" onchange="db.price=+this.value||1;save()">
+ <b>Подарки (${db.gifts.length})</b><div class="row"><input id="ge" placeholder="🎁" style="width:70px"><input id="gp" type="number" placeholder="цена" style="width:80px"><button onclick="if(ge.value){db.gifts.push({e:ge.value,p:+gp.value||1});save();admin()}">+</button></div>
+ <div class="gg">${db.gifts.map((g,i)=>`<div>${g.e}<input type="number" value="${g.p}" onchange="db.gifts[${i}].p=+this.value||1;save()" style="padding:2px"><button class="s x" onclick="db.gifts.splice(${i},1);save();admin()">✕</button></div>`).join("")}</div></div>`}
+function uA(id,a){const i=db.users.findIndex(u=>u.id==id),u=db.users[i];
+ if(a=="mod")u.role=u.role=="mod"?"user":"mod";if(a=="b1")u.ban=Date.now()+6e4;if(a=="bf")u.ban=-1;if(a=="ub")u.ban=0;
+ if(a=="del")db.users.splice(i,1);if(a=="rp"){const p=prompt("Новый пароль");if(p&&p.length>=4)u.ph=hash(p)}save();admin()}
+function ap(i,ok){const r=db.reqs.splice(i,1)[0];if(ok){const u=db.users.find(u=>u.id==r.u);if(u)u.tok+=r.q}save();admin()}
+auth();
+</script></body></html>
